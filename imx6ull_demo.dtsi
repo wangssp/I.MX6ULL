@@ -1,0 +1,33 @@
+/ {
+    chrdev_demo {
+        compatible = "wsp,chrdev-demo";
+        status = "okay";
+    };
+
+    /* GPIO1_IO03 当前由 gpio-leds 使用，实验前按教程解除占用再启用。 */
+    pin_gpio_demo: demo {
+        compatible = "wsp,pin-gpio-demo";
+        pinctrl-names = "default";
+        pinctrl-0 = <&pinctrl_demo_led>;
+        led-gpios = <&gpio1 3 GPIO_ACTIVE_LOW>; /* 板载 LED，低电平点亮 */
+        status = "disabled";
+    };
+};
+
+/* 将板载按键交给 13_irq 实验，避免 gpio-keys 占用同一 GPIO 和 IRQ。
+ * 恢复系统按键时，将这里改为 okay，并停止加载实验驱动。
+ */
+&gpio_keys {
+    status = "disabled";
+};
+
+&iomuxc {
+    wsp {
+        pinctrl_demo_led: demo-led-grp {
+            fsl,pins = <
+                /* 复用为 GPIO1_IO03，PAD 属性沿用板载 LED 配置。 */
+                MX6UL_PAD_GPIO1_IO03__GPIO1_IO03 0x17059
+            >;
+        };
+    };
+};

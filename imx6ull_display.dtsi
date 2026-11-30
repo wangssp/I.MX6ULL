@@ -1,0 +1,154 @@
+/*
+ * Copyright (C) 2016 Freescale Semiconductor, Inc.
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License version 2 as
+ * published by the Free Software Foundation.
+ */
+
+/* TFT7016：与已验证 U-Boot 的 1024x600 时序一致，像素时钟约 51.2 MHz。 */
+
+/ {
+	backlight {
+		compatible = "pwm-backlight";
+		pwms = <&pwm1 0 5000000>;
+		brightness-levels = <0 4 8 16 32 64 128 255>;
+		default-brightness-level = <6>;
+		status = "okay";
+	};
+
+	pxp_v4l2 {
+		compatible = "fsl,imx6ul-pxp-v4l2", "fsl,imx6sx-pxp-v4l2", "fsl,imx6sl-pxp-v4l2";
+		status = "okay";
+	};
+};
+
+&lcdif {
+	pinctrl-names = "default";
+	pinctrl-0 = <&pinctrl_lcdif_dat
+		&pinctrl_lcdif_ctrl>;
+	display = <&display0>;
+	status = "okay";
+
+	display0: display {
+		bits-per-pixel = <16>; /* 帧缓冲每像素 16 位，与外部总线宽度分开配置 */ 
+		bus-width = <24>; /* LCD 外部 RGB 数据总线宽度 */
+
+		display-timings {
+			native-mode = <&timing0>;
+			timing0: timing0 { /* timing0 标签供 native-mode 引用；节点描述一组显示时序 */
+				clock-frequency = <51200000>; /* 像素时钟，单位 Hz；51200000 Hz = 51.2 MHz，不是屏幕刷新率 */
+				hactive = <1024>; /* 每行有效像素数：1024 像素（屏幕宽度） */
+				vactive = <600>; /* 每帧有效行数：600 行（屏幕高度） */
+				hfront-porch = <160>; /* 水平前肩：一行有效数据结束到行同步脉冲开始，160 个像素时钟周期 */
+				hback-porch = <140>; /* 水平后肩：行同步脉冲结束到下一行有效数据开始，140 个像素时钟周期 */
+				hsync-len = <20>; /* 行同步脉冲宽度：20 个像素时钟周期 */
+				vback-porch = <20>; /* 垂直后肩：场同步脉冲结束到下一帧有效数据开始，20 行时间 */
+				vfront-porch = <12>; /* 垂直前肩：一帧有效数据结束到场同步脉冲开始，12 行时间 */
+				vsync-len = <3>; /* 场同步脉冲宽度：3 行时间 */
+
+				hsync-active = <0>; /* 行同步 HSYNC 有效电平：0 为低有效，1 为高有效 */
+				vsync-active = <0>; /* 场同步 VSYNC 有效电平：0 为低有效，1 为高有效 */
+				de-active = <1>; /* 数据使能 DE 有效电平：1 为高有效，表示当前像素数据有效 */
+				pixelclk-active = <0>; /* 按 binding 定义，0：下降沿输出像素数据、上升沿采样；1 则相反 */
+			};
+		};
+	};
+};
+
+&pwm1 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&pinctrl_pwm1>;
+	status = "okay";
+};
+
+&pxp {
+	status = "okay";
+};
+
+/* GT911 7 位地址：复位时 INT 拉低选择 0x5d。 */
+&i2c2 {
+	gt911: touchscreen@5d {
+		compatible = "wsp,gt911";
+		reg = <0x5d>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&pinctrl_gt911_int
+			&pinctrl_gt911_reset>;
+		interrupt-parent = <&gpio1>;
+		interrupts = <9 IRQ_TYPE_EDGE_FALLING>; /* 初始下降沿；驱动按芯片配置选择实际触发模式 */
+		irq-gpios = <&gpio1 9 GPIO_ACTIVE_HIGH>; /* 复位阶段也用于输出地址选择电平 */
+		reset-gpios = <&gpio5 9 GPIO_ACTIVE_LOW>;
+		touchscreen-size-x = <1024>; /* 上报坐标 0..1023，不重写芯片配置 */
+		touchscreen-size-y = <600>;  /* 上报坐标 0..599 */
+		/* 方向不一致时按实测添加 touchscreen-swapped-x-y、
+		 * touchscreen-inverted-x 或 touchscreen-inverted-y。 */
+		status = "okay";
+	};
+};
+
+/* 主 I/O 域：集中定义 LCD 数据、LCD 控制、背光和触摸 INT 引脚。 */
+&iomuxc {
+	wsp {
+		pinctrl_lcdif_dat: lcdifdatgrp {
+			fsl,pins = <
+				MX6UL_PAD_LCD_DATA00__LCDIF_DATA00  0x79
+				MX6UL_PAD_LCD_DATA01__LCDIF_DATA01  0x79
+				MX6UL_PAD_LCD_DATA02__LCDIF_DATA02  0x79
+				MX6UL_PAD_LCD_DATA03__LCDIF_DATA03  0x79
+				MX6UL_PAD_LCD_DATA04__LCDIF_DATA04  0x79
+				MX6UL_PAD_LCD_DATA05__LCDIF_DATA05  0x79
+				MX6UL_PAD_LCD_DATA06__LCDIF_DATA06  0x79
+				MX6UL_PAD_LCD_DATA07__LCDIF_DATA07  0x79
+				MX6UL_PAD_LCD_DATA08__LCDIF_DATA08  0x79
+				MX6UL_PAD_LCD_DATA09__LCDIF_DATA09  0x79
+				MX6UL_PAD_LCD_DATA10__LCDIF_DATA10  0x79
+				MX6UL_PAD_LCD_DATA11__LCDIF_DATA11  0x79
+				MX6UL_PAD_LCD_DATA12__LCDIF_DATA12  0x79
+				MX6UL_PAD_LCD_DATA13__LCDIF_DATA13  0x79
+				MX6UL_PAD_LCD_DATA14__LCDIF_DATA14  0x79
+				MX6UL_PAD_LCD_DATA15__LCDIF_DATA15  0x79
+				MX6UL_PAD_LCD_DATA16__LCDIF_DATA16  0x79
+				MX6UL_PAD_LCD_DATA17__LCDIF_DATA17  0x79
+				MX6UL_PAD_LCD_DATA18__LCDIF_DATA18  0x79
+				MX6UL_PAD_LCD_DATA19__LCDIF_DATA19  0x79
+				MX6UL_PAD_LCD_DATA20__LCDIF_DATA20  0x79
+				MX6UL_PAD_LCD_DATA21__LCDIF_DATA21  0x79
+				MX6UL_PAD_LCD_DATA22__LCDIF_DATA22  0x79
+				MX6UL_PAD_LCD_DATA23__LCDIF_DATA23  0x79
+			>;
+		};
+
+		pinctrl_lcdif_ctrl: lcdifctrlgrp {
+			fsl,pins = <
+				MX6UL_PAD_LCD_CLK__LCDIF_CLK	    0x79
+				MX6UL_PAD_LCD_ENABLE__LCDIF_ENABLE  0x79
+				MX6UL_PAD_LCD_HSYNC__LCDIF_HSYNC    0x79
+				MX6UL_PAD_LCD_VSYNC__LCDIF_VSYNC    0x79
+			>;
+		};
+
+		pinctrl_pwm1: pwm1grp {
+			fsl,pins = <
+				MX6UL_PAD_GPIO1_IO08__PWM1_OUT   0x110b0
+			>;
+		};
+
+		/* GT911 中断与复位地址选择引脚 */
+		pinctrl_gt911_int: gt911-int-grp {
+			fsl,pins = <
+				MX6UL_PAD_GPIO1_IO09__GPIO1_IO09 0x1b0b0
+			>;
+		};
+	};
+};
+
+/* SNVS 域：触摸 RESET 必须由此控制器管理，不能合并到 iomuxc。 */
+&iomuxc_snvs {
+	wsp {
+		pinctrl_gt911_reset: gt911-reset-grp {
+			fsl,pins = <
+				MX6ULL_PAD_SNVS_TAMPER9__GPIO5_IO09 0x10b0
+			>;
+		};
+	};
+};

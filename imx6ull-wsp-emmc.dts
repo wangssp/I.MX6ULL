@@ -1,0 +1,48 @@
+/*
+ * Copyright (C) 2016 Freescale Semiconductor, Inc.
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License version 2 as
+ * published by the Free Software Foundation.
+ */
+
+
+/dts-v1/;
+
+/* 本板设备树说明：wsp/设备树说明.md；主 DTS 与分 DTSI 一起编译为一个 DTB。 */
+/* 输入事件常量定义，例如按键使用的 KEY_VOLUMEDOWN。 */
+#include <dt-bindings/input/input.h>
+/* 厂家芯片级描述：CPU、片上外设、寄存器地址、中断和时钟等基础资源。 */
+#include "imx6ull.dtsi"
+/* 系统基础：512 MiB 内存、CMA、CPU 供电、GPC 电源管理和看门狗。 */
+#include "wsp/imx6ull_system.dtsi"
+/* 存储接口：TF 卡、eMMC、供电及引脚配置；关闭未使用的 QSPI 和 NAND。 */
+#include "wsp/imx6ull_storage.dtsi"
+/* 双以太网接口：RMII 引脚、MDIO 总线、PHY 地址和复位 GPIO。 */
+#include "wsp/imx6ull_ethernet.dtsi"
+/* 串口与 CAN：启用 UART1、CAN1；UART2、UART3、CAN2 当前关闭。 */
+#include "wsp/imx6ull_serial_can.dtsi"
+/* USB 接口：USB1 OTG、USB2 Host、OTG ID 引脚和 PHY 参数。 */
+#include "wsp/imx6ull_usb.dtsi"
+/* 公共总线：I²C1、I²C2、ECSPI3 的速率、片选和引脚；子设备由各功能文件添加。 */
+#include "wsp/imx6ull_buses.dtsi"
+/* 显示：1024×600 RGB 屏时序、PWM 背光和 PXP，以及 I²C2 上的 GT911 电容触摸。 */
+#include "wsp/imx6ull_display.dtsi"
+/* 音频：I²C2 上的 WM8960、SAI2、声卡连接和音频时钟。 */
+#include "wsp/imx6ull_audio.dtsi"
+/* 摄像头：I²C2 上的 OV5640、CSI 接口、复位/掉电 GPIO 和双向端点连接。 */
+#include "wsp/imx6ull_camera.dtsi"
+/* 板载外设：LED、蜂鸣器、按键，以及默认禁用的 AP3216C、ICM20608 传感器。 */
+#include "wsp/imx6ull_peripherals.dtsi"
+/* 学习示例：字符设备、GPIO LED；禁用 gpio-keys，将按键交给 /key 实验。 */
+#include "wsp/imx6ull_demo.dtsi"
+
+/ {
+	model = "WSP ALIENTEK ALPHA V2.4 i.MX6ULL eMMC (512 MiB)";
+	compatible = "wsp,imx6ull-alpha-emmc", "fsl,imx6ull-14x14-evk", "fsl,imx6ull";
+
+	/* 控制台 ： stdout 设置为串口1,将串口1接到设备输出上。 */
+	chosen {
+		stdout-path = &uart1;
+	};
+};

@@ -1,0 +1,100 @@
+/*
+ * Copyright (C) 2016 Freescale Semiconductor, Inc.
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License version 2 as
+ * published by the Free Software Foundation.
+ */
+
+/* 板载 LED/有源蜂鸣器使用 gpio-leds，按键使用 gpio-keys。
+ * AP3216C/ICM20608 尚无内核内置对应驱动，默认禁用，后续按实验驱动启用。 */
+
+/ {
+	leds {
+		compatible = "gpio-leds";
+		pinctrl-names = "default";
+		pinctrl-0 = <&pinctrl_gpio_leds
+			&pinctrl_beep>;
+
+		led1{
+			label = "sys-led";
+			gpios = <&gpio1 3 GPIO_ACTIVE_LOW>;
+			linux,default-trigger = "heartbeat";
+			default-state = "on";
+		};
+
+		beep{
+			label = "beep";
+			gpios = <&gpio5 1 GPIO_ACTIVE_LOW>;
+			default-state = "off";
+		};
+	};
+
+	gpio_keys: gpio-keys {
+		compatible = "gpio-keys";
+		pinctrl-names = "default";
+		pinctrl-0 = <&pinctrl_gpio_keys>;
+		autorepeat;
+
+		key1 {
+			label = "USER-KEY1";
+			linux,code = <KEY_VOLUMEDOWN>;
+			gpios = <&gpio1 18 GPIO_ACTIVE_LOW>;
+			gpio-key,wakeup;
+		};
+	};
+
+	/* drivers/13_irq/imx6uirq.c 固定查找 /key，属性名必须为 key-gpio。 */
+	key {
+		compatible = "alientek,key";
+		pinctrl-names = "default";
+		pinctrl-0 = <&pinctrl_gpio_keys>; /* 复用 peripherals 中的按键引脚组 */
+		key-gpio = <&gpio1 18 GPIO_ACTIVE_LOW>; /* 按下为低，松开为高 */
+		interrupt-parent = <&gpio1>; /* 中断由 GPIO1 控制器管理 */
+		interrupts = <18 IRQ_TYPE_EDGE_BOTH>; /* 按下、松开都触发 */
+		status = "okay";
+	};
+};
+
+&i2c1 {
+	ap3216c: ap3216c@1e {
+		compatible = "alientek,ap3216c";
+		reg = <0x1e>;
+		status = "disabled";
+	};
+};
+
+&ecspi3 {
+	icm20608: icm20608@0 {
+		compatible = "alientek,icm20608";
+		reg = <0>;
+		spi-max-frequency = <8000000>;
+		status = "disabled";
+	};
+};
+
+&iomuxc {
+	wsp {
+		pinctrl_gpio_leds: gpio-leds {
+			fsl,pins = <
+				MX6UL_PAD_GPIO1_IO03__GPIO1_IO03	0x17059
+			>;
+		};
+
+		pinctrl_gpio_keys: gpio-keys {
+			fsl,pins = <
+				MX6UL_PAD_UART1_CTS_B__GPIO1_IO18	0x80000000
+			>;
+		};
+	};
+};
+
+&iomuxc_snvs {
+	wsp {
+		pinctrl_beep: beep {
+			fsl,pins = <
+				MX6ULL_PAD_SNVS_TAMPER1__GPIO5_IO01	0x17059
+			>;
+		};
+	};
+};
